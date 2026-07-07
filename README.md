@@ -5,11 +5,11 @@ reviewed learning package from a small, explicit input contract.
 
 ## Project status
 
-**Implementation Milestone 6 — notebook generators.** Typed canonical input
-validation, deterministic draft planning, human review transitions, artifact
-contracts, and pure in-memory Markdown and notebook generators are implemented
-with focused unit tests. No final-package writer, CLI, or external model
-integration has been implemented.
+**Implementation Milestone 7 — package assembler and filesystem writer.** Typed
+canonical input validation, deterministic planning, human review transitions,
+artifact contracts, pure generators, and transactional package writing are
+implemented with focused unit tests. No CLI or external model integration has
+been implemented.
 
 The current sources of truth are:
 
@@ -103,8 +103,13 @@ before human plan review.
   keeping worked guidance out of the practice notebook;
 - emits canonical nbformat 4.5 JSON with stable cell IDs, deterministic
   metadata, and no execution counts, timestamps, or random IDs;
-- validates notebooks in memory with `nbformat` and performs no filesystem
-  writes.
+- validates notebooks in memory with `nbformat`;
+- assembles and validates all five artifacts before any package write begins;
+- writes the complete package through a sibling staging directory and commits
+  it only after every UTF-8 write succeeds;
+- rejects unsafe or escaping paths, stale staging directories, and existing
+  non-empty package directories;
+- produces identical file contents for identical accepted plans.
 
 ## Testing
 
@@ -115,7 +120,7 @@ python3 -m pytest
 ```
 
 Verified on 2026-07-08 with Python 3.10.11, pytest 9.0.1, and nbformat 5.10.4:
-106 tests passed.
+131 tests passed.
 
-There is no application run command yet because package writing and a
-user-facing interface remain outside the current milestone.
+There is no CLI or other user-facing run command yet. Package creation is
+currently available only through the validated Python library functions.
