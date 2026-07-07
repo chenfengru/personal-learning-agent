@@ -5,11 +5,11 @@ reviewed learning package from a small, explicit input contract.
 
 ## Project status
 
-**Implementation Milestone 5 — Markdown generators.** Typed canonical input
+**Implementation Milestone 6 — notebook generators.** Typed canonical input
 validation, deterministic draft planning, human review transitions, artifact
-contracts, and three pure in-memory Markdown generators are implemented with
-focused unit tests. No notebook generator, final-package writer, CLI, or
-external model integration has been implemented.
+contracts, and pure in-memory Markdown and notebook generators are implemented
+with focused unit tests. No final-package writer, CLI, or external model
+integration has been implemented.
 
 The current sources of truth are:
 
@@ -97,7 +97,14 @@ before human plan review.
   objects from accepted plans only;
 - keeps Markdown content plan-derived, ordered, and free of unsourced
   topic-specific factual claims;
-- produces no notebook artifacts and performs no filesystem writes.
+- generates deterministic `practice.ipynb` and `solution.ipynb` artifact
+  objects from accepted plans only;
+- preserves identical exercise IDs and ordering across both notebooks while
+  keeping worked guidance out of the practice notebook;
+- emits canonical nbformat 4.5 JSON with stable cell IDs, deterministic
+  metadata, and no execution counts, timestamps, or random IDs;
+- validates notebooks in memory with `nbformat` and performs no filesystem
+  writes.
 
 ## Testing
 
@@ -107,7 +114,8 @@ From the repository root, run:
 python3 -m pytest
 ```
 
-Verified on 2026-07-08 with Python 3.10.11 and pytest 9.0.1: 90 tests passed.
+Verified on 2026-07-08 with Python 3.10.11, pytest 9.0.1, and nbformat 5.10.4:
+106 tests passed.
 
-There is no application run command yet because notebook generation, package
-writing, and a user-facing interface remain outside the current milestone.
+There is no application run command yet because package writing and a
+user-facing interface remain outside the current milestone.
