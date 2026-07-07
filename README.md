@@ -5,9 +5,10 @@ reviewed learning package from a small, explicit input contract.
 
 ## Project status
 
-**Specification milestone only.** The MVP contracts and workflow are being
-defined. No core Python application, CLI, planner, generator, or automated test
-suite has been implemented yet.
+**Implementation Milestone 1 — input schema and validation.** A typed,
+deterministic canonical input schema and focused unit tests are implemented.
+No planner, generator, notebook or Markdown generation, CLI, or external model
+integration has been implemented.
 
 The current sources of truth are:
 
@@ -62,9 +63,26 @@ calls, LangChain, LangGraph, embeddings, vector databases, retrieval systems,
 autonomous agents, or agent memory. It will not generate the final package
 before human plan review.
 
-## Setup and usage
+## Current implementation
 
-There are no installation or run commands yet because application code has not
-been created. Commands will be documented only after they exist and have been
-verified.
+- trims and validates required `topic` and `learning_goal` values;
+- normalizes supported learner levels and language values case-insensitively;
+- normalizes supported duration strings or structured durations to positive
+  integer minutes;
+- defaults the language to `bilingual_zh_en`;
+- defaults absent source material to source kind `none`;
+- supports explicitly tagged inline text and local UTF-8 `.md` or `.txt`
+  source files.
 
+## Testing
+
+From the repository root, run:
+
+```bash
+python3 -m pytest
+```
+
+Verified on 2026-07-07 with Python 3.10.11 and pytest 9.0.1: 24 tests passed.
+
+There is no application run command yet because the planner, generators, and
+user-facing interface remain outside the current milestone.
