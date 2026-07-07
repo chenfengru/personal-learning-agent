@@ -5,11 +5,11 @@ reviewed learning package from a small, explicit input contract.
 
 ## Project status
 
-**Implementation Milestone 3 — human review gate and accepted-plan
-validation.** Typed canonical input validation, deterministic draft planning,
-and pure review-state transitions are implemented with focused unit tests. No
-final-package generator, notebook or Markdown generation, CLI, or external
-model integration has been implemented.
+**Implementation Milestone 4 — artifact contract and manifest validation.**
+Typed canonical input validation, deterministic draft planning, human review
+transitions, and an in-memory final-artifact contract are implemented with
+focused unit tests. No content generator, final-package writer, CLI, or
+external model integration has been implemented.
 
 The current sources of truth are:
 
@@ -87,7 +87,12 @@ before human plan review.
   allocations, and exercise titles or prompts while preserving stable IDs;
 - rejects invalid allocations, duplicate revision IDs, unknown IDs, and review
   transitions from non-draft plans;
-- provides an accepted-plan guard for future generator boundaries.
+- provides an accepted-plan guard for future generator boundaries;
+- defines the exact five-name artifact contract and Markdown/notebook kinds;
+- validates complete manifests, non-empty placeholder content, safe names, and
+  duplicate or unexpected artifacts;
+- validates practice/solution exercise alignment and optional unit/exercise
+  references against an accepted plan without writing files.
 
 ## Testing
 
@@ -97,7 +102,7 @@ From the repository root, run:
 python3 -m pytest
 ```
 
-Verified on 2026-07-07 with Python 3.10.11 and pytest 9.0.1: 61 tests passed.
+Verified on 2026-07-08 with Python 3.10.11 and pytest 9.0.1: 78 tests passed.
 
-There is no application run command yet because final-package generators and a
-user-facing interface remain outside the current milestone.
+There is no application run command yet because content generation, package
+writing, and a user-facing interface remain outside the current milestone.
