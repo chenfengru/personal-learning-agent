@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from enum import Enum
@@ -25,6 +26,10 @@ class SourceKind(str, Enum):
     NONE = "none"
     INLINE_TEXT = "inline_text"
     FILE_PATH = "file_path"
+
+
+class ReviewStatus(str, Enum):
+    DRAFT = "draft"
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +137,134 @@ class CanonicalLearningInput:
             learning_goal=learning_goal,
             preferred_language=preferred_language,
             source_material=source_material,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class LearningUnit:
+    """One ordered, time-bounded unit in a draft learning plan."""
+
+    unit_id: str
+    sequence: int
+    title: str
+    allocated_minutes: int
+    objective: str
+    completion_check: str
+
+    def __post_init__(self) -> None:
+        expected_id = f"unit-{self.sequence:03d}"
+        if self.sequence <= 0 or self.unit_id != expected_id:
+            raise ValueError("unit_id and sequence must form a stable positive ID")
+        if self.allocated_minutes <= 0:
+            raise ValueError("unit allocated_minutes must be positive")
+        for field_name in ("title", "objective", "completion_check"):
+            if not getattr(self, field_name).strip():
+                raise ValueError(f"unit {field_name} must not be blank")
+
+
+@dataclass(frozen=True, slots=True)
+class LearningExercise:
+    """One ordered exercise associated with exactly one learning unit."""
+
+    exercise_id: str
+    sequence: int
+    unit_id: str
+    instruction: str
+
+    def __post_init__(self) -> None:
+        expected_id = f"exercise-{self.sequence:03d}"
+        if self.sequence <= 0 or self.exercise_id != expected_id:
+            raise ValueError(
+                "exercise_id and sequence must form a stable positive ID"
+            )
+        if not self.unit_id:
+            raise ValueError("exercise unit_id must not be blank")
+        if not self.instruction.strip():
+            raise ValueError("exercise instruction must not be blank")
+
+
+@dataclass(frozen=True, slots=True)
+class DraftLearningPlan:
+    """Immutable draft plan produced solely from canonical learner input."""
+
+    learner_request: CanonicalLearningInput
+    plan_version: str
+    review_status: ReviewStatus
+    units: tuple[LearningUnit, ...]
+    exercises: tuple[LearningExercise, ...]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.learner_request, CanonicalLearningInput):
+            raise ValueError("learner_request must be CanonicalLearningInput")
+        if not self.plan_version.strip():
+            raise ValueError("plan_version must not be blank")
+        if self.review_status is not ReviewStatus.DRAFT:
+            raise ValueError("a DraftLearningPlan must have draft review_status")
+        if not self.units:
+            raise ValueError("a draft plan must contain at least one unit")
+        if len(self.exercises) != len(self.units):
+            raise ValueError("a draft plan must contain one exercise per unit")
+
+        expected_sequences = list(range(1, len(self.units) + 1))
+        if [unit.sequence for unit in self.units] != expected_sequences:
+            raise ValueError("units must be in stable sequence order")
+        if [exercise.sequence for exercise in self.exercises] != expected_sequences:
+            raise ValueError("exercises must be in stable sequence order")
+        if [exercise.unit_id for exercise in self.exercises] != [
+            unit.unit_id for unit in self.units
+        ]:
+            raise ValueError("each exercise must align with its ordered unit")
+        if sum(unit.allocated_minutes for unit in self.units) != (
+            self.learner_request.time_budget_minutes
+        ):
+            raise ValueError("unit minutes must equal the learner time budget")
+
+    def to_dict(self) -> dict[str, object]:
+        """Return a JSON-compatible representation with explicit field order."""
+
+        request = self.learner_request
+        return {
+            "learner_request": {
+                "topic": request.topic,
+                "time_budget_minutes": request.time_budget_minutes,
+                "current_level": request.current_level.value,
+                "learning_goal": request.learning_goal,
+                "preferred_language": request.preferred_language.value,
+                "source_material": request.source_material,
+                "source_kind": request.source_kind.value,
+            },
+            "plan_version": self.plan_version,
+            "review_status": self.review_status.value,
+            "units": [
+                {
+                    "unit_id": unit.unit_id,
+                    "sequence": unit.sequence,
+                    "title": unit.title,
+                    "allocated_minutes": unit.allocated_minutes,
+                    "objective": unit.objective,
+                    "completion_check": unit.completion_check,
+                }
+                for unit in self.units
+            ],
+            "exercises": [
+                {
+                    "exercise_id": exercise.exercise_id,
+                    "sequence": exercise.sequence,
+                    "unit_id": exercise.unit_id,
+                    "instruction": exercise.instruction,
+                }
+                for exercise in self.exercises
+            ],
+        }
+
+    def serialize(self) -> str:
+        """Serialize deterministically without volatile metadata."""
+
+        return json.dumps(
+            self.to_dict(),
+            ensure_ascii=False,
+            separators=(",", ":"),
+            sort_keys=True,
         )
 
 
