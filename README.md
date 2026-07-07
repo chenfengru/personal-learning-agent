@@ -5,10 +5,10 @@ reviewed learning package from a small, explicit input contract.
 
 ## Project status
 
-**Implementation Milestone 4 — artifact contract and manifest validation.**
-Typed canonical input validation, deterministic draft planning, human review
-transitions, and an in-memory final-artifact contract are implemented with
-focused unit tests. No content generator, final-package writer, CLI, or
+**Implementation Milestone 5 — Markdown generators.** Typed canonical input
+validation, deterministic draft planning, human review transitions, artifact
+contracts, and three pure in-memory Markdown generators are implemented with
+focused unit tests. No notebook generator, final-package writer, CLI, or
 external model integration has been implemented.
 
 The current sources of truth are:
@@ -92,7 +92,12 @@ before human plan review.
 - validates complete manifests, non-empty placeholder content, safe names, and
   duplicate or unexpected artifacts;
 - validates practice/solution exercise alignment and optional unit/exercise
-  references against an accepted plan without writing files.
+  references against an accepted plan without writing files;
+- generates deterministic `learn.md`, `mistakes.md`, and `summary.md` artifact
+  objects from accepted plans only;
+- keeps Markdown content plan-derived, ordered, and free of unsourced
+  topic-specific factual claims;
+- produces no notebook artifacts and performs no filesystem writes.
 
 ## Testing
 
@@ -102,7 +107,7 @@ From the repository root, run:
 python3 -m pytest
 ```
 
-Verified on 2026-07-08 with Python 3.10.11 and pytest 9.0.1: 78 tests passed.
+Verified on 2026-07-08 with Python 3.10.11 and pytest 9.0.1: 90 tests passed.
 
-There is no application run command yet because content generation, package
+There is no application run command yet because notebook generation, package
 writing, and a user-facing interface remain outside the current milestone.
