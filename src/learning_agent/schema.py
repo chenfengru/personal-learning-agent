@@ -30,6 +30,8 @@ class SourceKind(str, Enum):
 
 class ReviewStatus(str, Enum):
     DRAFT = "draft"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,6 +172,7 @@ class LearningExercise:
     sequence: int
     unit_id: str
     instruction: str
+    title: str | None = None
 
     def __post_init__(self) -> None:
         expected_id = f"exercise-{self.sequence:03d}"
@@ -181,11 +184,15 @@ class LearningExercise:
             raise ValueError("exercise unit_id must not be blank")
         if not self.instruction.strip():
             raise ValueError("exercise instruction must not be blank")
+        if self.title is None:
+            object.__setattr__(self, "title", f"Exercise {self.sequence:03d}")
+        elif not self.title.strip():
+            raise ValueError("exercise title must not be blank")
 
 
 @dataclass(frozen=True, slots=True)
 class DraftLearningPlan:
-    """Immutable draft plan produced solely from canonical learner input."""
+    """Immutable learning plan with an explicit human-review state."""
 
     learner_request: CanonicalLearningInput
     plan_version: str
@@ -198,8 +205,8 @@ class DraftLearningPlan:
             raise ValueError("learner_request must be CanonicalLearningInput")
         if not self.plan_version.strip():
             raise ValueError("plan_version must not be blank")
-        if self.review_status is not ReviewStatus.DRAFT:
-            raise ValueError("a DraftLearningPlan must have draft review_status")
+        if not isinstance(self.review_status, ReviewStatus):
+            raise ValueError("review_status must be a supported review state")
         if not self.units:
             raise ValueError("a draft plan must contain at least one unit")
         if len(self.exercises) != len(self.units):
@@ -251,6 +258,7 @@ class DraftLearningPlan:
                     "exercise_id": exercise.exercise_id,
                     "sequence": exercise.sequence,
                     "unit_id": exercise.unit_id,
+                    "title": exercise.title,
                     "instruction": exercise.instruction,
                 }
                 for exercise in self.exercises
@@ -266,6 +274,9 @@ class DraftLearningPlan:
             separators=(",", ":"),
             sort_keys=True,
         )
+
+
+LearningPlan = DraftLearningPlan
 
 
 def _normalize_required_text(value: str, field_name: str) -> str:

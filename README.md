@@ -5,10 +5,11 @@ reviewed learning package from a small, explicit input contract.
 
 ## Project status
 
-**Implementation Milestone 2 — deterministic draft planner.** Typed canonical
-input validation and a pure deterministic draft planner are implemented with
-focused unit tests. No final-package generator, notebook or Markdown
-generation, CLI, or external model integration has been implemented.
+**Implementation Milestone 3 — human review gate and accepted-plan
+validation.** Typed canonical input validation, deterministic draft planning,
+and pure review-state transitions are implemented with focused unit tests. No
+final-package generator, notebook or Markdown generation, CLI, or external
+model integration has been implemented.
 
 The current sources of truth are:
 
@@ -80,7 +81,13 @@ before human plan review.
   unit order;
 - creates stable unit and exercise IDs with one exercise per unit;
 - returns immutable draft plans with deterministic JSON serialization and no
-  timestamps, random IDs, network calls, or filesystem output.
+  timestamps, random IDs, network calls, or filesystem output;
+- accepts or rejects draft plans through explicit deterministic transitions;
+- supports safe draft revisions to unit objectives, completion checks, minute
+  allocations, and exercise titles or prompts while preserving stable IDs;
+- rejects invalid allocations, duplicate revision IDs, unknown IDs, and review
+  transitions from non-draft plans;
+- provides an accepted-plan guard for future generator boundaries.
 
 ## Testing
 
@@ -90,7 +97,7 @@ From the repository root, run:
 python3 -m pytest
 ```
 
-Verified on 2026-07-07 with Python 3.10.11 and pytest 9.0.1: 43 tests passed.
+Verified on 2026-07-07 with Python 3.10.11 and pytest 9.0.1: 61 tests passed.
 
 There is no application run command yet because final-package generators and a
 user-facing interface remain outside the current milestone.
