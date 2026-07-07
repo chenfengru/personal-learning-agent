@@ -5,10 +5,10 @@ reviewed learning package from a small, explicit input contract.
 
 ## Project status
 
-**Implementation Milestone 1 — input schema and validation.** A typed,
-deterministic canonical input schema and focused unit tests are implemented.
-No planner, generator, notebook or Markdown generation, CLI, or external model
-integration has been implemented.
+**Implementation Milestone 2 — deterministic draft planner.** Typed canonical
+input validation and a pure deterministic draft planner are implemented with
+focused unit tests. No final-package generator, notebook or Markdown
+generation, CLI, or external model integration has been implemented.
 
 The current sources of truth are:
 
@@ -16,7 +16,8 @@ The current sources of truth are:
 - [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md) for the MVP contract;
 - [`docs/WORKFLOW.md`](docs/WORKFLOW.md) for workflow states and transitions;
 - [`DECISIONS.md`](DECISIONS.md) for accepted architecture decisions;
-- [`SKILLS_REUSE_PLAN.md`](SKILLS_REUSE_PLAN.md) for proposed skill reuse.
+- [`SKILLS_REUSE_PLAN.md`](SKILLS_REUSE_PLAN.md) for accepted skill-reuse
+  boundaries.
 
 ## Planned MVP
 
@@ -72,7 +73,14 @@ before human plan review.
 - defaults the language to `bilingual_zh_en`;
 - defaults absent source material to source kind `none`;
 - supports explicitly tagged inline text and local UTF-8 `.md` or `.txt`
-  source files.
+  source files;
+- creates 2, 3, or 4 ordered draft learning units based on the time budget,
+  capped by available minutes so every allocation remains positive;
+- allocates the full time budget evenly, assigning remainder minutes by stable
+  unit order;
+- creates stable unit and exercise IDs with one exercise per unit;
+- returns immutable draft plans with deterministic JSON serialization and no
+  timestamps, random IDs, network calls, or filesystem output.
 
 ## Testing
 
@@ -82,7 +90,7 @@ From the repository root, run:
 python3 -m pytest
 ```
 
-Verified on 2026-07-07 with Python 3.10.11 and pytest 9.0.1: 24 tests passed.
+Verified on 2026-07-07 with Python 3.10.11 and pytest 9.0.1: 43 tests passed.
 
-There is no application run command yet because the planner, generators, and
+There is no application run command yet because final-package generators and a
 user-facing interface remain outside the current milestone.
