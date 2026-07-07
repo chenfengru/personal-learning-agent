@@ -7,9 +7,8 @@ name = "personal-learning-agent"
 version = "0.1.0"
 description = "Deterministic personal learning package workflow"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["nbformat>=5.10,<6"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
-
