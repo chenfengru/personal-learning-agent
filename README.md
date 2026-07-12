@@ -1,15 +1,15 @@
 # personal-learning-agent
 
-`personal-learning-agent` is a planned local Python project for producing a
+`personal-learning-agent` is a local Python project for producing a
 reviewed learning package from a small, explicit input contract.
 
 ## Project status
 
-**Implementation Milestone 7 — package assembler and filesystem writer.** Typed
-canonical input validation, deterministic planning, human review transitions,
-artifact contracts, pure generators, and transactional package writing are
-implemented with focused unit tests. No CLI or external model integration has
-been implemented.
+**Implementation Milestone 8B — Streamlit local UI MVP.** Typed canonical input
+validation, deterministic planning, human review transitions, artifact
+contracts, pure generators, transactional package writing, and a thin local
+Streamlit interface are implemented with focused tests. No CLI or external
+model integration has been implemented.
 
 The current sources of truth are:
 
@@ -24,9 +24,9 @@ The current sources of truth are:
 - [`SKILLS_REUSE_PLAN.md`](SKILLS_REUSE_PLAN.md) for accepted skill-reuse
   boundaries.
 
-## Planned MVP
+## MVP contract
 
-The MVP will accept:
+The MVP accepts:
 
 - `topic` (required);
 - `time_budget` (required);
@@ -35,14 +35,14 @@ The MVP will accept:
 - `preferred_language` (optional; defaults to bilingual Chinese-English);
 - `source_material` (optional text or local file path).
 
-It will follow a human-reviewed workflow:
+It follows a human-reviewed workflow:
 
 1. validate and normalize input;
 2. create a deterministic draft plan;
 3. let the user accept or revise that plan;
 4. generate a final package only from the accepted or updated plan.
 
-The planned package contains exactly these required artifacts:
+The package contains exactly these required artifacts:
 
 - `learn.md`;
 - `practice.ipynb`;
@@ -53,8 +53,8 @@ The planned package contains exactly these required artifacts:
 ## Deterministic boundary
 
 For the same canonical input, accepted plan, templates, and generator version,
-the planned MVP must produce the same ordered plan and artifact contents. It
-will use explicit rules and local templates, not model inference.
+the MVP produces the same ordered plan and artifact contents. It uses explicit
+rules and local templates, not model inference.
 
 Without supplied source material, the MVP can deterministically organize a
 topic, schedule, exercises, review prompts, and learner-facing structure. It
@@ -113,7 +113,27 @@ before human plan review.
   it only after every UTF-8 write succeeds;
 - rejects unsafe or escaping paths, stale staging directories, and existing
   non-empty package directories;
-- produces identical file contents for identical accepted plans.
+- produces identical file contents for identical accepted plans;
+- provides a local Streamlit input form, deterministic draft preview, explicit
+  acceptance action, accepted-plan-only package generation, output path, and
+  selectable Markdown preview.
+
+## Run the local UI
+
+Install the project and its declared dependencies from the repository root:
+
+```bash
+python3 -m pip install -e .
+```
+
+Start the Streamlit app:
+
+```bash
+streamlit run src/learning_agent/app.py
+```
+
+The verified launch starts the local app at `http://localhost:8501`. Generated
+packages use `learning_outputs/` by default; that directory is ignored by Git.
 
 ## Testing
 
@@ -123,11 +143,10 @@ From the repository root, run:
 python3 -m pytest
 ```
 
-Verified on 2026-07-08 with Python 3.10.11, pytest 9.0.1, and nbformat 5.10.4:
-131 tests passed.
+Verified on 2026-07-12 with Python 3.10.11 and pytest 9.0.1: 144 tests passed in
+0.60 seconds.
 
-There is no CLI or frontend run command yet. Package creation is currently
-available only through the validated Python library functions. The next
-planned user-facing direction is a small local Streamlit app that calls those
-modules directly while preserving explicit plan review and acceptance. The
-frontend is specified in `docs/FRONTEND_SPEC.md` and is not implemented yet.
+The Streamlit workflow was also exercised locally through input, draft review,
+explicit acceptance, package generation, and Markdown preview. It generated
+exactly `learn.md`, `practice.ipynb`, `solution.ipynb`, `mistakes.md`, and
+`summary.md`.
