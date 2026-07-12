@@ -143,3 +143,41 @@ No skill code or templates are copied by this decision. Any later adaptation
 must stay within the accepted classification, use the smallest relevant
 guidance, and be verified against `AGENTS.md`, `docs/PROJECT_SPEC.md`, and
 `docs/WORKFLOW.md`. Broader reuse requires a new reviewed decision.
+
+## 2026-07-12 — Adopt frontend-first local MVP instead of CLI-first workflow
+
+### Context
+
+The deterministic backend now validates learner input, creates and reviews
+plans, generates required artifacts, and writes complete packages. The next
+user-facing milestone had considered a minimal CLI, but plan review and
+revision benefit from displaying ordered units, allocations, objectives,
+completion checks, and exercises together.
+
+### Options considered
+
+- add a minimal CLI as the primary local interface;
+- build a small local Streamlit frontend that calls Python modules directly;
+- introduce a separate API server and JavaScript frontend.
+
+### Decision
+
+Adopt a frontend-first local MVP using Streamlit. The planned frontend will
+call the existing schema, planner, review, artifact, generator, and package
+modules directly in one local Python process. A CLI is not part of this
+frontend milestone, and no frontend code is authorized by this decision.
+
+### Reasoning
+
+A visual review flow makes the human approval gate and supported revisions
+clearer while keeping the implementation small. Direct module calls preserve
+existing deterministic boundaries without adding an HTTP contract, service
+process, or duplicated domain logic.
+
+### Consequences
+
+The next implementation specification targets a local Streamlit UI with input,
+draft review, revision and acceptance, package generation, and output preview
+states. Draft or rejected plans remain ineligible for generation. FastAPI,
+React, Next.js, authentication, databases, deployment, external model APIs,
+retrieval, and agent behavior remain out of scope.

@@ -16,6 +16,10 @@ The current sources of truth are:
 - [`AGENTS.md`](AGENTS.md) for project working rules;
 - [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md) for the MVP contract;
 - [`docs/WORKFLOW.md`](docs/WORKFLOW.md) for workflow states and transitions;
+- [`docs/FRONTEND_SPEC.md`](docs/FRONTEND_SPEC.md) for the planned local
+  Streamlit frontend boundary;
+- [`docs/UI_WORKFLOW.md`](docs/UI_WORKFLOW.md) for planned screen states and the
+  human-review UX;
 - [`DECISIONS.md`](DECISIONS.md) for accepted architecture decisions;
 - [`SKILLS_REUSE_PLAN.md`](SKILLS_REUSE_PLAN.md) for accepted skill-reuse
   boundaries.
@@ -122,5 +126,8 @@ python3 -m pytest
 Verified on 2026-07-08 with Python 3.10.11, pytest 9.0.1, and nbformat 5.10.4:
 131 tests passed.
 
-There is no CLI or other user-facing run command yet. Package creation is
-currently available only through the validated Python library functions.
+There is no CLI or frontend run command yet. Package creation is currently
+available only through the validated Python library functions. The next
+planned user-facing direction is a small local Streamlit app that calls those
+modules directly while preserving explicit plan review and acceptance. The
+frontend is specified in `docs/FRONTEND_SPEC.md` and is not implemented yet.
