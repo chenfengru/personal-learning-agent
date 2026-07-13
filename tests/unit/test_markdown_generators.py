@@ -34,6 +34,16 @@ def make_accepted_plan():
     return accept_plan(make_draft())
 
 
+def make_rag_accepted_plan():
+    learner_input = CanonicalLearningInput.from_raw(
+        topic="RAG",
+        time_budget="2 hours",
+        current_level="beginner",
+        learning_goal="Prepare for an AI engineering interview",
+    )
+    return accept_plan(create_draft_plan(learner_input))
+
+
 @pytest.mark.parametrize(
     "unaccepted_plan",
     [make_draft(), reject_plan(make_draft())],
@@ -69,6 +79,18 @@ def test_learn_markdown_contains_required_plan_content() -> None:
         assert exercise.unit_id in content
 
 
+def test_rag_learn_markdown_includes_curated_sections() -> None:
+    content = generate_learn_markdown(make_rag_accepted_plan()).content
+
+    assert "## Overview" in content
+    assert "## Core concepts" in content
+    assert "## Pipeline" in content
+    assert "## Mini practice" in content
+    assert "## Completion checklist" in content
+    for term in ("chunking", "embeddings", "retriever", "evaluation"):
+        assert term in content.lower()
+
+
 def test_mistakes_markdown_references_only_known_plan_ids() -> None:
     plan = make_accepted_plan()
     artifact = generate_mistakes_markdown(plan)
@@ -83,6 +105,15 @@ def test_mistakes_markdown_references_only_known_plan_ids() -> None:
     assert set(artifact.related_exercise_ids) <= known_ids
 
 
+def test_rag_mistakes_markdown_includes_topic_specific_mistakes() -> None:
+    content = generate_mistakes_markdown(make_rag_accepted_plan()).content.lower()
+
+    assert "rag-specific mistakes" in content
+    assert "chunk" in content
+    assert "hallucination" in content
+    assert "retriever" in content
+
+
 def test_summary_markdown_includes_all_units_in_plan_order() -> None:
     plan = make_accepted_plan()
     content = generate_summary_markdown(plan).content
@@ -92,6 +123,15 @@ def test_summary_markdown_includes_all_units_in_plan_order() -> None:
     assert positions == sorted(positions)
     assert "Next steps" in content
     assert "Review prompts" in content
+
+
+def test_rag_summary_markdown_includes_topic_specific_recap() -> None:
+    content = generate_summary_markdown(make_rag_accepted_plan()).content.lower()
+
+    assert "rag recap" in content
+    assert "query" in content
+    assert "context construction" in content
+    assert "evaluation" in content
 
 
 def test_generated_markdown_artifact_names_are_exact() -> None:

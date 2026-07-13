@@ -181,3 +181,40 @@ draft review, revision and acceptance, package generation, and output preview
 states. Draft or rejected plans remain ineligible for generation. FastAPI,
 React, Next.js, authentication, databases, deployment, external model APIs,
 retrieval, and agent behavior remain out of scope.
+
+## 2026-07-13 — Use curated deterministic content templates before LLM integration
+
+### Context
+
+The deterministic backend can already generate the required five-file package,
+but generic plan-derived content is often too broad for supported learning
+topics. The project needs richer educational output while preserving the local
+MVP boundary.
+
+### Options considered
+
+- keep all generated content generic until model integration;
+- add hosted model calls to synthesize lesson content;
+- add reviewed local templates for explicitly supported topics.
+
+### Decision
+
+Use curated deterministic content templates for supported topics before any
+LLM integration. The first supported template is RAG. Templates enrich
+Markdown and notebook generators from local structured data only.
+
+### Reasoning
+
+Curated templates improve learner usefulness while keeping output repeatable,
+reviewable, testable, and free of external runtime dependencies. They also
+make the future boundary clearer: model integration can be considered later
+without weakening the deterministic baseline.
+
+### Consequences
+
+Unsupported topics continue using the generic fallback and must not invent
+topic-specific facts. New templates require explicit tests for alias
+resolution, fallback behavior, generated content, deterministic repeated
+generation, and absence of forbidden service dependencies. OpenAI API,
+DeepSeek API, LangChain, LangGraph, vector databases, retrieval runtime,
+autonomous agents, and memory remain out of scope for this milestone.
