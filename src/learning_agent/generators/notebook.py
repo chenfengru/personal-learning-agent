@@ -7,6 +7,10 @@ import json
 import nbformat
 
 from learning_agent.artifacts import Artifact, ArtifactKind
+from learning_agent.content_templates import (
+    ContentTemplate,
+    resolve_content_template,
+)
 from learning_agent.review import require_accepted_plan
 from learning_agent.schema import DraftLearningPlan, LearningExercise, LearningUnit
 
@@ -19,6 +23,7 @@ def generate_practice_notebook(plan: DraftLearningPlan) -> Artifact:
 
     accepted_plan = require_accepted_plan(plan)
     request = accepted_plan.learner_request
+    template = resolve_content_template(request.topic)
     cells = [
         _markdown_cell(
             cell_id="practice-introduction",
@@ -30,6 +35,8 @@ def generate_practice_notebook(plan: DraftLearningPlan) -> Artifact:
             ),
         )
     ]
+    if template is not None:
+        cells.append(_template_practice_cell(template))
     cells.extend(
         _practice_cell(exercise, accepted_plan)
         for exercise in accepted_plan.exercises
@@ -47,6 +54,7 @@ def generate_solution_notebook(plan: DraftLearningPlan) -> Artifact:
 
     accepted_plan = require_accepted_plan(plan)
     request = accepted_plan.learner_request
+    template = resolve_content_template(request.topic)
     cells = [
         _markdown_cell(
             cell_id="solution-introduction",
@@ -58,6 +66,8 @@ def generate_solution_notebook(plan: DraftLearningPlan) -> Artifact:
             ),
         )
     ]
+    if template is not None:
+        cells.append(_template_solution_cell(template))
     cells.extend(
         _solution_cell(exercise, accepted_plan)
         for exercise in accepted_plan.exercises
@@ -79,6 +89,51 @@ def generate_notebook_artifacts(
     return (
         generate_practice_notebook(accepted_plan),
         generate_solution_notebook(accepted_plan),
+    )
+
+
+def _template_practice_cell(template: ContentTemplate) -> dict[str, object]:
+    tasks = "\n".join(
+        f"{index}. {task}"
+        for index, task in enumerate(template.mini_tasks, start=1)
+    )
+    key_terms = ", ".join(template.key_terms)
+    return _markdown_cell(
+        cell_id=f"practice-{template.template_id}-mini-practice",
+        role="template_practice",
+        source=(
+            f"## {template.template_id.upper()} mini practice\n\n"
+            f"Topic: {template.display_name}\n\n"
+            f"Key terms to use: {key_terms}\n\n"
+            "Complete these topic-specific tasks before the plan exercises.\n\n"
+            f"{tasks}\n\n"
+            "Record your reasoning, assumptions, and open questions. Do not "
+            "look at the guidance notebook until after your attempt."
+        ),
+    )
+
+
+def _template_solution_cell(template: ContentTemplate) -> dict[str, object]:
+    guidance = "\n".join(
+        f"{index}. {step}"
+        for index, step in enumerate(template.pipeline_steps, start=1)
+    )
+    return _markdown_cell(
+        cell_id=f"solution-{template.template_id}-mini-practice",
+        role="template_solution_guidance",
+        source=(
+            f"## {template.template_id.upper()} solution guidance\n\n"
+            f"Topic: {template.display_name}\n\n"
+            "Use this deterministic scaffold to review the mini practice.\n\n"
+            "### Pipeline check\n\n"
+            f"{guidance}\n\n"
+            "### Answer scaffold\n\n"
+            "- Chunking choice and tradeoff:\n"
+            "- Retriever evidence check:\n"
+            "- Context construction plan:\n"
+            "- Evaluation signal:\n"
+            "- Hallucination risk to watch:"
+        ),
     )
 
 

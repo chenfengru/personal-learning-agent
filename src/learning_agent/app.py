@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from learning_agent.artifacts import required_artifact_names
 from learning_agent.package import write_learning_package
 from learning_agent.planner import create_draft_plan
 from learning_agent.review import accept_plan, is_plan_accepted
@@ -18,6 +20,18 @@ from learning_agent.schema import (
 _MARKDOWN_PREVIEW_NAMES = ("learn.md", "mistakes.md", "summary.md")
 _DEFAULT_OUTPUT_ROOT = "learning_outputs"
 _DEFAULT_PACKAGE_NAME = "my_learning_package"
+
+
+@dataclass(frozen=True, slots=True)
+class OutputFileCheck:
+    """Required-file check result for a generated package directory."""
+
+    existing_files: tuple[str, ...]
+    missing_files: tuple[str, ...]
+
+    @property
+    def has_all_required_files(self) -> bool:
+        return not self.missing_files
 
 
 def create_draft_from_raw(
@@ -63,10 +77,87 @@ def generate_package(
     return write_learning_package(accepted_plan, output_root, package_name)
 
 
+def get_workflow_status(
+    *,
+    draft_plan: DraftLearningPlan | None,
+    accepted_plan: DraftLearningPlan | None,
+    output_path: str | Path | None,
+    error_message: str | None,
+) -> str:
+    """Return the user-facing workflow state label in deterministic priority."""
+
+    if error_message:
+        return "Error state"
+    if output_path is not None:
+        return "Package generated"
+    if is_plan_accepted(accepted_plan):
+        return "Plan accepted"
+    if draft_plan is not None:
+        return "Draft plan ready for review"
+    return "No draft plan yet"
+
+
+def allowed_markdown_preview_names() -> tuple[str, ...]:
+    """Return Markdown artifacts supported by the Streamlit preview."""
+
+    return _MARKDOWN_PREVIEW_NAMES
+
+
+def list_generated_files(package_path: str | Path) -> tuple[str, ...]:
+    """Return generated file names in stable order for display."""
+
+    package_directory = Path(package_path).resolve(strict=True)
+    if not package_directory.is_dir():
+        raise NotADirectoryError(f"not a package directory: {package_directory}")
+    return tuple(
+        path.name
+        for path in sorted(package_directory.iterdir(), key=lambda item: item.name)
+        if path.is_file()
+    )
+
+
+def check_required_output_files(package_path: str | Path) -> OutputFileCheck:
+    """Check whether the generated package contains all required artifacts."""
+
+    existing_files = list_generated_files(package_path)
+    existing = set(existing_files)
+    missing_files = tuple(
+        name for name in required_artifact_names() if name not in existing
+    )
+    return OutputFileCheck(
+        existing_files=existing_files,
+        missing_files=missing_files,
+    )
+
+
+def format_generation_error(error: Exception) -> str:
+    """Return a clear UI message for common package-generation failures."""
+
+    detail = str(error)
+    if isinstance(error, FileExistsError):
+        return (
+            "Package directory already exists and is not empty. "
+            "Change the package name before regenerating."
+        )
+    if isinstance(error, ValueError):
+        if "accepted" in detail:
+            return "Accept the draft plan before generating a package."
+        if "package_name" in detail:
+            return (
+                "Package name is unsafe. Use only letters, numbers, dots, "
+                "underscores, or hyphens."
+            )
+        if "escape" in detail or "output root" in detail:
+            return f"Output path is invalid. Details: {detail}"
+    if isinstance(error, OSError):
+        return f"File writing failed. Details: {detail}"
+    return f"Package generation failed. Details: {detail}"
+
+
 def read_markdown_preview(package_path: str | Path, artifact_name: str) -> str:
     """Read one allowed Markdown artifact from a completed package."""
 
-    if artifact_name not in _MARKDOWN_PREVIEW_NAMES:
+    if artifact_name not in allowed_markdown_preview_names():
         raise ValueError("Markdown preview supports only required Markdown artifacts")
     package_directory = Path(package_path).resolve(strict=True)
     artifact_path = (package_directory / artifact_name).resolve(strict=True)
@@ -84,6 +175,7 @@ def main() -> None:
     _initialize_session_state(st.session_state)
 
     st.title("Personal Learning Agent")
+    _render_workflow_status_panel(st)
     _render_input_section(st)
     _render_draft_section(st)
     _render_acceptance_section(st)
@@ -96,6 +188,7 @@ def _initialize_session_state(state: Any) -> None:
         "draft_plan": None,
         "accepted_plan": None,
         "output_path": None,
+        "error_message": None,
     }
     for key, value in defaults.items():
         if key not in state:
@@ -139,12 +232,35 @@ def _render_input_section(st: Any) -> None:
                 source_text=source_text,
             )
         except (OSError, TypeError, ValueError) as error:
-            st.error(f"Input validation failed: {error}")
+            st.session_state.error_message = f"Input validation failed: {error}"
+            st.error(st.session_state.error_message)
         else:
             st.session_state.draft_plan = draft_plan
             st.session_state.accepted_plan = None
             st.session_state.output_path = None
+            st.session_state.error_message = None
             st.success("Draft plan created. Review it before acceptance.")
+            st.rerun()
+
+
+def _render_workflow_status_panel(st: Any) -> None:
+    st.header("Workflow status")
+    status = get_workflow_status(
+        draft_plan=st.session_state.draft_plan,
+        accepted_plan=st.session_state.accepted_plan,
+        output_path=st.session_state.output_path,
+        error_message=st.session_state.error_message,
+    )
+    if status == "Error state":
+        st.error(st.session_state.error_message)
+    elif status == "Package generated":
+        st.success("Package generated")
+    elif status == "Plan accepted":
+        st.success("Plan accepted")
+    elif status == "Draft plan ready for review":
+        st.info("Draft plan ready for review")
+    else:
+        st.info("No draft plan yet")
 
 
 def _render_draft_section(st: Any) -> None:
@@ -198,9 +314,11 @@ def _render_acceptance_section(st: Any) -> None:
         try:
             st.session_state.accepted_plan = accept_draft_plan(draft_plan)
         except (TypeError, ValueError) as error:
-            st.error(f"Plan acceptance failed: {error}")
+            st.session_state.error_message = f"Plan acceptance failed: {error}"
+            st.error(st.session_state.error_message)
         else:
             st.success("Plan accepted. Package generation is now available.")
+            st.session_state.error_message = None
             st.rerun()
 
 
@@ -220,6 +338,14 @@ def _render_generation_section(st: Any) -> None:
         "Package name",
         value=_DEFAULT_PACKAGE_NAME,
         key="package_name",
+        help=(
+            "Change the package name before regenerating. Existing non-empty "
+            "directories are not overwritten by default."
+        ),
+    )
+    st.caption(
+        "Change the package name before regenerating; existing non-empty "
+        "directories are not overwritten by default."
     )
     if st.button("Generate learning package", type="primary"):
         try:
@@ -229,10 +355,13 @@ def _render_generation_section(st: Any) -> None:
                 package_name,
             )
         except (OSError, TypeError, ValueError) as error:
-            st.error(f"Package generation failed: {error}")
+            st.session_state.error_message = format_generation_error(error)
+            st.error(st.session_state.error_message)
         else:
             st.session_state.output_path = output_path
+            st.session_state.error_message = None
             st.success(f"Learning package generated at: {output_path}")
+            st.rerun()
 
 
 def _render_output_section(st: Any) -> None:
@@ -242,14 +371,38 @@ def _render_output_section(st: Any) -> None:
         st.info("Generate a package to view its output path and Markdown files.")
         return
 
+    st.write("Generated package path:")
     st.code(str(output_path))
+    try:
+        file_check = check_required_output_files(output_path)
+    except OSError as error:
+        st.error(f"Output file check failed: {error}")
+        return
+
+    if file_check.has_all_required_files:
+        st.success("All five required files are present.")
+    else:
+        st.error(
+            "Missing required files: " + ", ".join(file_check.missing_files)
+        )
+
     st.write("Generated files:")
-    for path in sorted(Path(output_path).iterdir(), key=lambda item: item.name):
-        st.write(f"- {path.name}")
+    for filename in file_check.existing_files:
+        st.write(f"- {filename}")
+
+    st.write("Notebook files:")
+    for filename in ("practice.ipynb", "solution.ipynb"):
+        notebook_path = Path(output_path) / filename
+        if notebook_path.exists():
+            st.write(f"- {filename}: `{notebook_path}`")
+    st.caption(
+        "Notebook files can be opened in Jupyter, VS Code, or PyCharm. "
+        "Notebook rendering is intentionally out of scope for this milestone."
+    )
 
     artifact_name = st.selectbox(
         "Preview Markdown artifact",
-        _MARKDOWN_PREVIEW_NAMES,
+        allowed_markdown_preview_names(),
     )
     try:
         content = read_markdown_preview(output_path, artifact_name)

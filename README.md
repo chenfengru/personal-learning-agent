@@ -5,11 +5,14 @@ reviewed learning package from a small, explicit input contract.
 
 ## Project status
 
-**Implementation Milestone 8B — Streamlit local UI MVP.** Typed canonical input
-validation, deterministic planning, human review transitions, artifact
+**Implementation Milestone 9A — curated content templates.** Typed canonical
+input validation, deterministic planning, human review transitions, artifact
 contracts, pure generators, transactional package writing, and a thin local
-Streamlit interface are implemented with focused tests. No CLI or external
-model integration has been implemented.
+Streamlit interface are implemented with focused tests. The app now enriches
+supported topics with curated deterministic content templates, starting with
+RAG. The Streamlit UI shows workflow status, generation blockers, required
+output-file checks, notebook path guidance, and Markdown previews. No CLI or
+external model integration has been implemented.
 
 The current sources of truth are:
 
@@ -20,6 +23,8 @@ The current sources of truth are:
   Streamlit frontend boundary;
 - [`docs/UI_WORKFLOW.md`](docs/UI_WORKFLOW.md) for planned screen states and the
   human-review UX;
+- [`docs/CONTENT_TEMPLATES.md`](docs/CONTENT_TEMPLATES.md) for deterministic
+  curated content-template behavior;
 - [`DECISIONS.md`](DECISIONS.md) for accepted architecture decisions;
 - [`SKILLS_REUSE_PLAN.md`](SKILLS_REUSE_PLAN.md) for accepted skill-reuse
   boundaries.
@@ -99,8 +104,14 @@ before human plan review.
   references against an accepted plan without writing files;
 - generates deterministic `learn.md`, `mistakes.md`, and `summary.md` artifact
   objects from accepted plans only;
-- keeps Markdown content plan-derived, ordered, and free of unsourced
-  topic-specific factual claims;
+- keeps unsupported-topic Markdown content plan-derived, ordered, and free of
+  unsourced topic-specific factual claims;
+- enriches supported topics through curated deterministic content templates,
+  starting with RAG aliases such as `RAG`, `Retrieval-Augmented Generation`,
+  `retrieval augmented generation`, and `rag basics`;
+- adds RAG-specific sections for overview, core concepts, pipeline, mini
+  practice, mistakes, recap, review checklist, and next steps without adding
+  model calls or retrieval infrastructure;
 - generates deterministic `practice.ipynb` and `solution.ipynb` artifact
   objects from accepted plans only;
 - preserves identical exercise IDs and ordering across both notebooks while
@@ -116,7 +127,14 @@ before human plan review.
 - produces identical file contents for identical accepted plans;
 - provides a local Streamlit input form, deterministic draft preview, explicit
   acceptance action, accepted-plan-only package generation, output path, and
-  selectable Markdown preview.
+  selectable Markdown preview;
+- shows a workflow status panel for no-draft, draft-ready, accepted, generated,
+  and error states;
+- reports common package-generation blockers such as unaccepted plans, unsafe
+  package names, invalid output paths, existing non-empty directories, and file
+  write failures;
+- checks that all five required package files exist after generation and shows
+  notebook file paths for opening in Jupyter, VS Code, or PyCharm.
 
 ## Run the local UI
 
@@ -143,10 +161,17 @@ From the repository root, run:
 python3 -m pytest
 ```
 
-Verified on 2026-07-12 with Python 3.10.11 and pytest 9.0.1: 144 tests passed in
-0.60 seconds.
+Verified on 2026-07-13 with Python 3.10.11 and pytest 9.0.1: 168 tests passed in
+0.62 seconds.
 
 The Streamlit workflow was also exercised locally through input, draft review,
 explicit acceptance, package generation, and Markdown preview. It generated
 exactly `learn.md`, `practice.ipynb`, `solution.ipynb`, `mistakes.md`, and
-`summary.md`.
+`summary.md`, confirmed the required-file checklist, and showed the notebook
+paths without rendering notebooks inside Streamlit.
+
+A RAG package was also generated through the Streamlit workflow. The generated
+`learn.md` included curated sections and terms such as `Overview`, `chunking`,
+`embeddings`, `retriever`, and `evaluation`, confirming it is no longer only
+the generic `Foundations` / `Practice and review` structure for supported RAG
+topics.

@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 from learning_agent.artifacts import Artifact, ArtifactKind
+from learning_agent.content_templates import (
+    ContentTemplate,
+    resolve_content_template,
+)
 from learning_agent.review import require_accepted_plan
 from learning_agent.schema import DraftLearningPlan, LearningExercise
 
@@ -12,6 +16,7 @@ def generate_learn_markdown(plan: DraftLearningPlan) -> Artifact:
 
     accepted_plan = require_accepted_plan(plan)
     request = accepted_plan.learner_request
+    template = resolve_content_template(request.topic)
     exercises_by_unit = _exercises_by_unit(accepted_plan)
     lines = [
         f"# Learning Plan: {request.topic}",
@@ -22,8 +27,10 @@ def generate_learn_markdown(plan: DraftLearningPlan) -> Artifact:
         f"- Current level: {request.current_level.value}",
         f"- Total time budget: {request.time_budget_minutes} minutes",
         "",
-        "## Ordered units",
     ]
+    if template is not None:
+        lines.extend(_template_learn_lines(template))
+    lines.append("## Ordered units")
 
     for unit in accepted_plan.units:
         lines.extend(
@@ -51,6 +58,7 @@ def generate_mistakes_markdown(plan: DraftLearningPlan) -> Artifact:
     """Generate generic diagnostic prompts tied only to known plan IDs."""
 
     accepted_plan = require_accepted_plan(plan)
+    template = resolve_content_template(accepted_plan.learner_request.topic)
     exercises_by_unit = _exercises_by_unit(accepted_plan)
     lines = [
         "# Mistakes and Corrections",
@@ -60,6 +68,8 @@ def generate_mistakes_markdown(plan: DraftLearningPlan) -> Artifact:
             "They do not assert topic-specific facts."
         ),
     ]
+    if template is not None:
+        lines.extend(_template_mistake_lines(template))
 
     for unit in accepted_plan.units:
         exercises = exercises_by_unit[unit.unit_id]
@@ -104,6 +114,7 @@ def generate_summary_markdown(plan: DraftLearningPlan) -> Artifact:
 
     accepted_plan = require_accepted_plan(plan)
     request = accepted_plan.learner_request
+    template = resolve_content_template(request.topic)
     lines = [
         f"# Summary: {request.topic}",
         "",
@@ -113,10 +124,16 @@ def generate_summary_markdown(plan: DraftLearningPlan) -> Artifact:
             f"This reviewed plan organizes {request.time_budget_minutes} "
             f"minutes toward the learning goal: {request.learning_goal}"
         ),
-        "",
-        "## Ordered unit checklist",
-        "",
     ]
+    if template is not None:
+        lines.extend(_template_summary_lines(template))
+    lines.extend(
+        [
+            "",
+            "## Ordered unit checklist",
+            "",
+        ]
+    )
     lines.extend(
         f"- [ ] {unit.unit_id} — {unit.title}: {unit.objective}"
         for unit in accepted_plan.units
@@ -166,6 +183,90 @@ def generate_markdown_artifacts(
         generate_mistakes_markdown(accepted_plan),
         generate_summary_markdown(accepted_plan),
     )
+
+
+def _template_learn_lines(template: ContentTemplate) -> list[str]:
+    lines = [
+        "## Overview",
+        "",
+        template.overview,
+        "",
+        "## Core concepts",
+        "",
+    ]
+    lines.extend(f"- {concept}" for concept in template.core_concepts)
+    lines.extend(
+        [
+            "",
+            "## Pipeline",
+            "",
+        ]
+    )
+    lines.extend(
+        f"{index}. {step}"
+        for index, step in enumerate(template.pipeline_steps, start=1)
+    )
+    lines.extend(
+        [
+            "",
+            "## Simple architecture",
+            "",
+            template.architecture_explanation,
+            "",
+            "## Mini practice",
+            "",
+        ]
+    )
+    lines.extend(f"- {task}" for task in template.mini_tasks)
+    lines.extend(
+        [
+            "",
+            "## Completion checklist",
+            "",
+        ]
+    )
+    lines.extend(f"- [ ] {item}" for item in template.review_checklist)
+    lines.append("")
+    return lines
+
+
+def _template_mistake_lines(template: ContentTemplate) -> list[str]:
+    lines = [
+        "",
+        f"## {template.template_id.upper()}-specific mistakes",
+        "",
+    ]
+    for mistake in template.mistakes:
+        lines.extend(
+            [
+                f"### {mistake.title}",
+                "",
+                f"- Observable symptom: {mistake.symptom}",
+                f"- Correction guidance: {mistake.correction}",
+                f"- Reflection prompt: {mistake.reflection_prompt}",
+                "",
+            ]
+        )
+    return lines
+
+
+def _template_summary_lines(template: ContentTemplate) -> list[str]:
+    lines = [
+        "",
+        f"## {template.template_id.upper()} recap",
+        "",
+        (
+            f"{template.display_name} starts with a query, uses retrieval to "
+            "select evidence, builds context, and asks a generator or LLM to "
+            "answer while evaluation checks retrieval quality, grounding, and "
+            "hallucination risk."
+        ),
+        "",
+        "## Topic next steps",
+        "",
+    ]
+    lines.extend(f"- {step}" for step in template.next_steps)
+    return lines
 
 
 def _exercises_by_unit(

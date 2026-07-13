@@ -30,6 +30,16 @@ def make_accepted_plan():
     return accept_plan(make_draft())
 
 
+def make_rag_accepted_plan():
+    learner_input = CanonicalLearningInput.from_raw(
+        topic="rag basics",
+        time_budget="2 hours",
+        current_level="beginner",
+        learning_goal="Prepare for an AI engineering interview",
+    )
+    return accept_plan(create_draft_plan(learner_input))
+
+
 def notebook_data(content: str) -> dict[str, object]:
     return json.loads(content)
 
@@ -108,6 +118,16 @@ def test_practice_notebook_exposes_no_worked_solution_content() -> None:
     assert "answer scaffold" not in content
 
 
+def test_rag_practice_notebook_includes_specific_practice_tasks() -> None:
+    content = generate_practice_notebook(make_rag_accepted_plan()).content.lower()
+
+    assert "rag mini practice" in content
+    assert "chunking" in content
+    assert "retriever" in content
+    assert "evaluation" in content
+    assert "answer scaffold" not in content
+
+
 def test_solution_notebook_includes_guidance_for_each_exercise() -> None:
     plan = make_accepted_plan()
     content = generate_solution_notebook(plan).content
@@ -115,6 +135,15 @@ def test_solution_notebook_includes_guidance_for_each_exercise() -> None:
     assert content.count("Solution guidance") == len(plan.exercises)
     for exercise in plan.exercises:
         assert exercise.exercise_id in content
+
+
+def test_rag_solution_notebook_includes_deterministic_guidance() -> None:
+    content = generate_solution_notebook(make_rag_accepted_plan()).content.lower()
+
+    assert "rag solution guidance" in content
+    assert "chunking" in content
+    assert "context construction" in content
+    assert "hallucination risk" in content
 
 
 @pytest.mark.parametrize(
@@ -139,6 +168,18 @@ def test_repeated_notebook_generation_is_identical() -> None:
     second = generate_notebook_artifacts(plan)
 
     assert first == second
+
+
+def test_repeated_rag_generation_is_identical() -> None:
+    plan = make_rag_accepted_plan()
+
+    first_markdown = generate_markdown_artifacts(plan)
+    second_markdown = generate_markdown_artifacts(plan)
+    first_notebooks = generate_notebook_artifacts(plan)
+    second_notebooks = generate_notebook_artifacts(plan)
+
+    assert first_markdown == second_markdown
+    assert first_notebooks == second_notebooks
 
 
 def test_notebook_generators_do_not_write_files(
